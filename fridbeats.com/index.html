@@ -2807,8 +2807,6 @@ input[type="range"]::-moz-range-thumb {
     </div>
     <p id="adminLoginError" style="color:#e05c5c;font-size:0.8rem;margin-bottom:1rem;display:none;">Incorrect login. Try again.</p>
     <button class="btn btn-gradient" style="width:100%;" onclick="checkAdminPassword()"><i class="fas fa-sign-in-alt"></i> Login</button>
-    <button type="button" onclick="sendAdminPasswordRecovery()" style="margin-top:0.9rem;color:var(--accent-light);font-size:0.8rem;text-decoration:underline;">Forgot password?</button>
-    <p id="adminRecoveryRequestStatus" role="status" style="font-size:0.8rem;margin-top:0.6rem;display:none;"></p>
 </div>
 
             <div class="admin-panel" id="adminPanelContent" style="display:none;">
@@ -3668,18 +3666,6 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
       })
     : null;
 
-        if (supabaseClient) {
-            supabaseClient.auth.onAuthStateChange((event) => {
-                if (event === 'PASSWORD_RECOVERY') showAdminPasswordRecovery();
-            });
-            const recoveryParams = new URLSearchParams((location.hash || '').replace(/^#/, ''));
-            if (recoveryParams.get('type') === 'recovery' || new URLSearchParams(location.search).get('type') === 'recovery') {
-                supabaseClient.auth.getSession().then(({ data }) => {
-                    if (data && data.session) showAdminPasswordRecovery();
-                });
-            }
-        }
-
         if (!isSupabaseConfigured) console.warn('⚠️ Supabase is not configured yet — the site will use localStorage only (data is not shared between visitors).');
         if (!isPayPalConfigured) console.warn('⚠️ PayPal is not configured yet — the payment button will show a configuration notice.');
 
@@ -4403,96 +4389,6 @@ document.addEventListener('keydown', function(e) {
         await showAdminGateOrPanel();
     }
 }
-
-        async function sendAdminPasswordRecovery() {
-            const email = (document.getElementById('adminEmailInput')?.value || '').trim();
-            const status = document.getElementById('adminRecoveryRequestStatus');
-            if (!email) {
-                status.textContent = 'Enter your admin email above first.';
-                status.style.color = '#e05c5c';
-                status.style.display = 'block';
-                document.getElementById('adminEmailInput')?.focus();
-                return;
-            }
-            if (!supabaseClient) {
-                status.textContent = 'Supabase is not configured — password recovery is unavailable.';
-                status.style.color = '#e05c5c';
-                status.style.display = 'block';
-                return;
-            }
-            status.textContent = 'Sending recovery email…';
-            status.style.color = 'var(--text-tertiary)';
-            status.style.display = 'block';
-            const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-                redirectTo: 'https://www.fridbeats.com/'
-            });
-            status.textContent = error
-                ? 'Could not send the email. Check the Supabase Redirect URLs configuration and try again.'
-                : 'If this email belongs to an account, a password-reset link is on its way. Check your inbox and spam folder.';
-            status.style.color = error ? '#e05c5c' : '#22c55e';
-        }
-
-        function showAdminPasswordRecovery() {
-            let overlay = document.getElementById('adminPasswordRecoveryOverlay');
-            if (!overlay) {
-                overlay = document.createElement('div');
-                overlay.id = 'adminPasswordRecoveryOverlay';
-                overlay.style.cssText = 'position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.82);';
-                overlay.innerHTML = `<section role="dialog" aria-modal="true" aria-labelledby="adminRecoveryTitle" style="width:min(420px,100%);padding:2rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-card);">
-                    <h2 id="adminRecoveryTitle" style="margin-bottom:.5rem;">Choose a new admin password</h2>
-                    <p style="color:var(--text-tertiary);font-size:.85rem;margin-bottom:1.25rem;">Enter your new password twice to confirm.</p>
-                    <form id="adminPasswordRecoveryForm" onsubmit="updateAdminPassword(event)">
-                        <label for="adminNewPassword" style="display:block;margin-bottom:.35rem;font-size:.85rem;">New password</label>
-                        <input id="adminNewPassword" type="password" autocomplete="new-password" minlength="8" required style="width:100%;padding:.75rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text-primary);margin-bottom:1rem;">
-                        <label for="adminConfirmPassword" style="display:block;margin-bottom:.35rem;font-size:.85rem;">Confirm new password</label>
-                        <input id="adminConfirmPassword" type="password" autocomplete="new-password" minlength="8" required style="width:100%;padding:.75rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text-primary);margin-bottom:1rem;">
-                        <p id="adminPasswordRecoveryStatus" role="status" style="display:none;font-size:.8rem;margin-bottom:1rem;"></p>
-                        <button id="adminPasswordRecoverySubmit" class="btn btn-gradient" type="submit" style="width:100%;justify-content:center;">Save new password</button>
-                    </form>
-                    <button id="adminPasswordRecoveryContinue" class="btn btn-gradient" type="button" style="display:none;width:100%;justify-content:center;" onclick="finishAdminPasswordRecovery()">Continue to admin</button>
-                </section>`;
-                document.body.appendChild(overlay);
-            }
-            overlay.style.display = 'flex';
-            document.getElementById('adminNewPassword')?.focus();
-        }
-
-        async function updateAdminPassword(event) {
-            event.preventDefault();
-            const password = document.getElementById('adminNewPassword').value;
-            const confirmation = document.getElementById('adminConfirmPassword').value;
-            const status = document.getElementById('adminPasswordRecoveryStatus');
-            if (password !== confirmation) {
-                status.textContent = 'The passwords do not match.';
-                status.style.color = '#e05c5c';
-                status.style.display = 'block';
-                return;
-            }
-            const submit = document.getElementById('adminPasswordRecoverySubmit');
-            submit.disabled = true;
-            submit.textContent = 'Saving…';
-            const { error } = await supabaseClient.auth.updateUser({ password });
-            if (error) {
-                status.textContent = error.message || 'Could not update the password. Request a fresh recovery email and try again.';
-                status.style.color = '#e05c5c';
-                status.style.display = 'block';
-                submit.disabled = false;
-                submit.textContent = 'Save new password';
-                return;
-            }
-            status.textContent = 'Password updated successfully.';
-            status.style.color = '#22c55e';
-            status.style.display = 'block';
-            document.getElementById('adminPasswordRecoveryForm').style.display = 'none';
-            document.getElementById('adminPasswordRecoveryContinue').style.display = 'flex';
-            history.replaceState(null, '', location.pathname + location.search);
-        }
-
-        async function finishAdminPasswordRecovery() {
-            document.getElementById('adminPasswordRecoveryOverlay')?.remove();
-            await updateAdminNavVisibility();
-            navigateTo('admin');
-        }
 
         async function adminLogout() {
     if (!confirm('Logout?')) return;
