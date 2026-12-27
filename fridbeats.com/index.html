@@ -2506,7 +2506,6 @@ input[type="range"]::-moz-range-thumb {
         <div class="container flp-detail-container" style="padding-top:2rem;">
             <button class="back-btn" onclick="navigateTo('flp')"><i class="fas fa-arrow-left"></i> Back to FLP Remakes</button>
             <div id="flpDetailContent"></div>
-            <div id="flpMessage" style="margin-top:1.5rem;text-align:center;"></div>
         </div>
     </div>
 
@@ -5425,6 +5424,10 @@ document.addEventListener('keydown', function(e) {
                             ${flpRemakeDisplayTitle(flp)}
                         </a></h3>
                         <p class="flp-artist">${flp.artist} • ${flp.genre}</p>
+                        <p style="display:flex;gap:0.75rem;align-items:center;color:var(--text-tertiary);font-size:0.7rem;margin-top:0.25rem;">
+                            <span>👁 <span data-st-view="${flp.id}">${fmtStat(publicStats.view[flp.id])}</span> views</span>
+                            <span>🔓 <span data-st-dl="${flp.id}">${fmtStat(publicStats.download[flp.id])}</span> unlocked</span>
+                        </p>
                         <p class="flp-desc card-desc" style="font-weight:300;">${localizedText(flp.description)}</p>
                         <button type="button" class="btn btn-gradient" style="width:100%;justify-content:center;white-space:nowrap;padding:0.45rem 0.35rem;gap:0.35rem;font-size:clamp(0.58rem,2.5vw,0.78rem);margin-top:0.6rem;font-weight:700;"
                                 aria-label="Open ${flpRemakeDisplayTitle(flp)} details to download the FLP"
@@ -5462,29 +5465,25 @@ document.addEventListener('keydown', function(e) {
                     <div class="flp-detail-info">
                         <h1>${flpRemakeDisplayTitle(flp)}</h1>
                         <p class="flp-detail-artist">${flp.artist} • ${flp.genre}</p>
+                        <p style="display:flex;gap:1rem;align-items:center;color:var(--text-tertiary);font-size:0.8rem;margin-top:0.35rem;">
+                            <span>👁 <span data-st-view="${flp.id}">${fmtStat(publicStats.view[flp.id])}</span> views</span>
+                            <span>🔓 <span data-st-dl="${flp.id}">${fmtStat(publicStats.download[flp.id])}</span> unlocked</span>
+                        </p>
                         <p class="flp-detail-description">${localizedText(flp.description)}</p>
                         <div class="card-includes flp-detail-includes">
                             <p><i class="fas fa-info-circle"></i> Includes: FLP file + sound kit used for the remake.</p>
                         </div>
                         <div class="flp-detail-download">
-                            <label for="flpField_${flp.id}">Enter your email, then follow on Instagram + YouTube to unlock the free download</label>
-                            <div class="flp-download-form">
-                                <input type="email" id="flpField_${flp.id}" name="flp_field_${flp.id}" inputmode="email"
-                                       autocomplete="email" spellcheck="false" placeholder="Enter your email" required>
-                                <button class="btn btn-primary btn-sm" onclick="downloadFLP('${flp.id}')">
-                                    <i class="fas fa-download"></i> Download
-                                </button>
-                            </div>
-                            <label for="flpMarketingOptIn_${flp.id}" style="display:flex;align-items:flex-start;gap:0.45rem;margin-top:0.55rem;font-size:0.75rem;line-height:1.4;">
-                                <input type="checkbox" id="flpMarketingOptIn_${flp.id}" style="margin-top:0.1rem;">
-                                Email me the Black Box 30-second mastering test offer (optional).
-                            </label>
+                            <div id="flpMessage"></div>
                         </div>
                         ${flp.youtubeUrl ? `<a class="btn btn-secondary btn-sm flp-detail-youtube" href="${flp.youtubeUrl}" target="_blank" rel="noopener noreferrer"><i class="fas fa-play"></i> Watch the remake</a>` : ''}
                     </div>
                 </article>
             `;
             navigateTo('flp-remake-detail');
+            initFlpGate(flp.id);
+            trackEvent('view', flp.id); // detail page view counts as a view
+            loadPublicStats();
         }
 
         // ===== AI BEAT FINDER (Frid Finder) =====
@@ -5535,39 +5534,21 @@ document.addEventListener('keydown', function(e) {
             }
         }
 
-        function downloadFLP(flpId) {
-            const input = document.getElementById(`flpField_${flpId}`);
-            if (!input || !input.value) {
-                alert('⚠️ Please enter your email address.');
-                return;
-            }
-            const email = input.value;
-            const flp = flpData.find(f => f.id === flpId);
-            if (!flp) { alert('FLP not found.'); return; }
-            trackEvent('download', flpId); // admin analytics: FLP download requested
-            const marketingCheckbox = document.getElementById(`flpMarketingOptIn_${flpId}`);
-            const marketingConsent = !!(marketingCheckbox && marketingCheckbox.checked);
-
-            if (!subscribers.includes(email)) {
-                subscribers.push(email);
-                saveSubscribers();
-                updateAdminStats();
-            }
-            notifyAdmin('subscriber', { email: email, totalSubscribers: subscribers.length, flpTitle: (flp && flp.title) || 'the FLP remake', marketingConsent });
-
-            try { gaTrack('generate_lead', { currency: 'USD', items: [{ item_id: flpId, item_name: (flp && flp.title) || 'FLP remake' }] }); } catch (e) {}
-
-            const msg = document.getElementById('flpMessage');
-            if (!msg) return;
-            flpGateState[flpId] = { instagram: false, youtube: false, unlocking: false, unlocked: false, unlockAt: 0 };
-            renderFlpGate(flpId);
-            msg.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-
-        // Free FLP download gate: the user must click "Follow on Instagram" and
-        // "Subscribe on YouTube" before the download button unlocks.
+        // Free FLP download gate: no email needed. The steps show on the FLP page;
+        // the user must click "Follow on Instagram" and "Subscribe on YouTube"
+        // before the download button unlocks.
         const flpGateState = {};
         const FLP_GATE_WAIT_SECONDS = 8;
+
+        function initFlpGate(flpId) {
+            const flp = flpData.find(f => f.id === flpId);
+            if (!flp) return;
+            // Keep progress (done steps / unlocked) if the visitor comes back.
+            if (!flpGateState[flpId]) {
+                flpGateState[flpId] = { instagram: false, youtube: false, unlocking: false, unlocked: false, unlockAt: 0 };
+            }
+            renderFlpGate(flpId);
+        }
 
         function renderFlpGate(flpId) {
             const msg = document.getElementById('flpMessage');
@@ -5583,7 +5564,7 @@ document.addEventListener('keydown', function(e) {
                         🔓 Unlock your free download
                     </p>
                     <p style="color:var(--text-tertiary);font-size:0.85rem;margin-top:0.5rem;">
-                        One last step: follow on Instagram and subscribe on YouTube. The ZIP contains the FLP file + sound kit used for the remake.
+                        Complete the 2 quick steps: follow on Instagram and subscribe on YouTube. When both show ✓, the download unlocks. The ZIP contains the FLP file + sound kit used for the remake.
                     </p>
                     <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;">
                         <a id="flpGate_${flpId}_instagram" href="https://instagram.com/FridBeats" target="_blank" rel="noopener"
@@ -5608,7 +5589,7 @@ document.addEventListener('keydown', function(e) {
                         ${s.unlocked ? '📥 Download Now' : '🔒 Download locked'}
                     </button>
                     <p style="color:var(--text-muted);font-size:0.7rem;margin-top:0.5rem;">
-                        ⏳ Link valid for 24 hours
+                        Free FLP remake + sound kit — please stay followed and subscribed.
                     </p>
                 </div>
             `;
@@ -5667,7 +5648,13 @@ document.addEventListener('keydown', function(e) {
             const s = flpGateState[flpId];
             if (!s || !s.unlocked) return;
             const flp = flpData.find(f => f.id === flpId);
-            if (flp) startFLPDownload(flp.download);
+            if (flp) {
+                if (!s.dlCounted) {
+                    s.dlCounted = true;
+                    try { trackEvent('download', flpId); bumpStat('download', flpId); } catch (e) {}
+                }
+                startFLPDownload(flp.download);
+            }
         }
 
         // Instant download: navigate the browser straight to the file URL.
@@ -6384,21 +6371,53 @@ document.addEventListener('keydown', function(e) {
         let dlStats = {};   // flpId     -> download count
         async function loadPlayStats() {
             try {
-                if (!window.R2_UPLOAD_ENDPOINT || !(await supabaseAdminReady())) return;
-                const r = await fetch(R2_UPLOAD_ENDPOINT + '/admin-stats', { headers: await adminAuthHeader(), cache: 'no-store' });
-                if (!r.ok) return;
-                const d = await r.json();
-                if (d && d.ok && d.stats) {
-                    if (d.stats.play) { // grouped shape { play:{id:n}, download:{id:n}, view:{id:n} }
-                        playStats = d.stats.play || {};
-                        dlStats = d.stats.download || {};
-                        viewStats = d.stats.view || {};
-                    } else {
-                        playStats = d.stats; // legacy flat shape { id: plays }
+                if (!(await supabaseAdminReady())) return;
+                const plays = {}, views = {}, dls = {};
+                const putMax = (map, id, n) => { const k = String(id || '').replace(/^[a-z]+:/i, ''); const v = Number(n) || 0; if (k && v > (map[k] || 0)) map[k] = v; };
+
+                // 1) Public counters RPC (views + downloads for every product id, including beats).
+                const pubReq = fetch(SUPABASE_URL + '/rest/v1/rpc/get_public_stats', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY },
+                    body: '{}', cache: 'no-store',
+                }).then(r => r.ok ? r.json() : []).catch(() => []);
+
+                // 2) Beat play/view columns (public read; updated by the Worker when deployed).
+                const beatsReq = fetch(SUPABASE_URL + '/rest/v1/beats?select=id,plays,views', {
+                    headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }, cache: 'no-store',
+                }).then(r => r.ok ? r.json() : []).catch(() => []);
+
+                // 3) Worker /admin-stats (beat/product plays). Works with the live Worker (flat shape) and grouped shape.
+                const workerReq = (async () => {
+                    if (!R2_UPLOAD_ENDPOINT) return null;
+                    try {
+                        const r = await fetch(R2_UPLOAD_ENDPOINT + '/admin-stats', { headers: await adminAuthHeader(), cache: 'no-store' });
+                        if (!r.ok) return null;
+                        return await r.json();
+                    } catch (e) { return null; }
+                })();
+
+                const [pubRows, beatRows, worker] = await Promise.all([pubReq, beatsReq, workerReq]);
+
+                if (Array.isArray(pubRows)) pubRows.forEach(r => {
+                    if (r.kind === 'view') putMax(views, r.id, r.plays);
+                    else if (r.kind === 'download') putMax(dls, r.id, r.plays);
+                });
+                if (Array.isArray(beatRows)) beatRows.forEach(b => { putMax(plays, b.id, b.plays); putMax(views, b.id, b.views); });
+                if (worker && worker.ok && worker.stats) {
+                    if (worker.stats.play) { // grouped shape
+                        Object.keys(worker.stats.play || {}).forEach(id => putMax(plays, id, worker.stats.play[id]));
+                        Object.keys(worker.stats.view || {}).forEach(id => putMax(views, id, worker.stats.view[id]));
+                        Object.keys(worker.stats.download || {}).forEach(id => putMax(dls, id, worker.stats.download[id]));
+                    } else { // flat shape from the live Worker: { id: plays }
+                        Object.keys(worker.stats).forEach(id => putMax(plays, id, worker.stats[id]));
                     }
                 }
+                playStats = plays;
+                viewStats = views;
+                dlStats = dls;
                 const el = document.getElementById('adminPlayStatsNote');
-                if (el) el.textContent = '▶ Plays, 👁 Views and ⬇ Downloads are counted server-side. Beat plays are deduped for 30 seconds.';
+                if (el) el.textContent = '▶ Plays, 👁 Views and ⬇ Downloads are counted server-side. Counts refresh every 30 seconds per visitor.';
             } catch (e) { /* stats are optional — never block the admin panel */ }
             renderAdminBeats();
             renderAdminTemplates();
@@ -6416,7 +6435,7 @@ document.addEventListener('keydown', function(e) {
                     <td>${beat.bpm}</td>
                     <td style="color:var(--text-secondary);">$${beat.price.basic}</td>
                     <td style="color:var(--accent-primary);font-weight:600;">▶ ${playStats[beat.id] || 0}</td>
-                    <td style="color:var(--text-secondary);">👁 ${viewStats[beat.id] || 0}</td>
+                    <td style="color:var(--text-secondary);">👁 ${viewStats[beat.id] || viewStats['beat:' + beat.id] || 0}</td>
                     <td>
                         <div class="admin-actions">
                             <button class="btn btn-sm ${beat.featured ? 'btn-primary' : 'btn-secondary'}" onclick="toggleFeatured('beat', '${beat.id}')" title="${beat.featured ? 'Unpin from top' : 'Pin to top'}">📌</button>
@@ -6438,7 +6457,7 @@ document.addEventListener('keydown', function(e) {
                     <td>${t.genre}</td>
                     <td>${t.bpm}</td>
                     <td style="color:var(--text-secondary);">$${t.price}</td>
-                    <td style="color:var(--text-secondary);">👁 ${viewStats[t.id] || 0}</td>
+                    <td style="color:var(--text-secondary);">👁 ${viewStats[t.id] || viewStats['template:' + t.id] || 0}</td>
                     <td>
                         <div class="admin-actions">
                             <button class="btn btn-sm ${t.featured ? 'btn-primary' : 'btn-secondary'}" onclick="toggleFeatured('template', '${t.id}')" title="${t.featured ? 'Unpin from top' : 'Pin to top'}">📌</button>
@@ -6459,7 +6478,7 @@ document.addEventListener('keydown', function(e) {
                     <td>${flp.title}</td>
                     <td>${flp.artist}</td>
                     <td>${flp.genre}</td>
-                    <td style="color:var(--text-secondary);">👁 ${viewStats[flp.id] || 0}</td>
+                    <td style="color:var(--text-secondary);">👁 ${viewStats[flp.id] || viewStats['flp:' + flp.id] || 0}</td>
                     <td style="color:var(--accent-primary);font-weight:600;">⬇ ${dlStats[flp.id] || 0}</td>
                     <td>
                         <div class="admin-actions">
@@ -6663,7 +6682,7 @@ function trackEvent(kind, id) {
         const now = Date.now();
         if (_statTracked[key] && now - _statTracked[key] < 30000) return; // max 1 ping / 30s / kind+id
         _statTracked[key] = now;
-        if (!window.R2_UPLOAD_ENDPOINT) return;
+        if (!R2_UPLOAD_ENDPOINT) return;
         fetch(R2_UPLOAD_ENDPOINT + '/track', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -6674,23 +6693,10 @@ function trackEvent(kind, id) {
 }
 function trackBeatPlay(beatId) { trackBeatStat('play', beatId); }
 function trackBeatStat(kind, beatId) {
-    try {
-        if (kind !== 'play' && kind !== 'view') return;
-        const key = kind + ':' + beatId;
-        const now = Date.now();
-        if (_statTracked[key] && now - _statTracked[key] < 30000) return;
-        _statTracked[key] = now;
-        if (!window.R2_UPLOAD_ENDPOINT) return;
-        fetch(R2_UPLOAD_ENDPOINT + '/beats/' + encodeURIComponent(beatId) + '/' + kind, {
-            method: 'POST',
-            keepalive: true,
-            cache: 'no-store',
-        }).then(response => {
-            if (!response.ok) console.warn('Beat analytics request failed:', response.status, kind, beatId);
-        }).catch(error => console.warn('Beat analytics request failed:', kind, beatId, error));
-    } catch (e) {
-        console.warn('Beat analytics request failed:', kind, beatId, e);
-    }
+    // Sent through the existing /track endpoint (works on the live Worker).
+    // Beat plays/views are stored in product_stats under the beat id and read
+    // back by loadPlayStats() via get_public_stats() and /admin-stats.
+    trackEvent(kind, beatId);
 }
 
 // VIEW TRACKING — counts each product card the visitor actually sees.
@@ -6706,7 +6712,7 @@ function _flushViewPings() {
     batch.forEach(id => {
         _viewSent.add(id);
         if (id.startsWith('beat:')) trackBeatStat('view', id.slice(5));
-        else trackEvent('view', id);
+        else trackEvent('view', id.replace(/^[a-z]+:/i, '')); // 'flp:ID' / 'template:ID' → 'ID' (matches admin lookup)
     });
 }
 function watchViewCards() {
@@ -6739,6 +6745,54 @@ function watchViewCards() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchViewCards);
 else watchViewCards();
+
+// ============================================================
+// PUBLIC FLP COUNTERS — "views" + "unlocked" shown on the FLP pages.
+// Reads totals from the Supabase RPC get_public_stats() (created by
+// supabase-fix-product-stats-2026-12-27.sql).
+// ============================================================
+const publicStats = { view: {}, download: {} };
+function fmtStat(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+function refreshStatCounters() {
+    document.querySelectorAll('[data-st-view]').forEach(el => {
+        el.textContent = fmtStat(publicStats.view[el.getAttribute('data-st-view')]);
+    });
+    document.querySelectorAll('[data-st-dl]').forEach(el => {
+        el.textContent = fmtStat(publicStats.download[el.getAttribute('data-st-dl')]);
+    });
+}
+function bumpStat(kind, id) {
+    const map = kind === 'download' ? publicStats.download : publicStats.view;
+    map[id] = (Number(map[id]) || 0) + 1;
+    refreshStatCounters();
+}
+async function loadPublicStats() {
+    try {
+        const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_public_stats', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                apikey: SUPABASE_ANON_KEY,
+                Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+            },
+            body: '{}',
+            cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (!Array.isArray(rows)) return;
+        const v = {}, d = {};
+        rows.forEach(r => {
+            const key = String(r.id || '').replace(/^[a-z]+:/i, '');
+            if (!key) return;
+            if (r.kind === 'view') v[key] = (v[key] || 0) + (Number(r.plays) || 0);
+            else if (r.kind === 'download') d[key] = (d[key] || 0) + (Number(r.plays) || 0);
+        });
+        publicStats.view = v;
+        publicStats.download = d;
+        refreshStatCounters();
+    } catch (e) { /* counters are optional — never break the page */ }
+}
 let currentWaveformPeaks = null;
 // Bars follow the active geometry (160 desktop / 80 touch). localStorage
 // entries saved for the other size are ignored and re-computed on demand.
@@ -7432,6 +7486,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     renderAdminFlp();
     renderTemplates();
     renderFLP();
+    loadPublicStats(); // async — public 👁 views / 🔓 unlocked counters
     scheduleIdlePrefetch(); // pre-decode waveforms in idle time → instant waves on play
     updateAdminStats();
     document.body.classList.remove('app-loading');
