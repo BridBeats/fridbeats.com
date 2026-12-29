@@ -2259,7 +2259,7 @@ input[type="range"]::-moz-range-thumb {
             <a onclick="navigateTo('home')" class="active" data-page="home" data-i18n="nav_home">Home</a>
             <a onclick="navigateTo('beats')" data-page="beats" data-i18n="nav_beats">Beats</a>
             <a onclick="navigateTo('templates')" data-page="templates" data-i18n="nav_templates">Templates</a>
-            <a onclick="navigateTo('flp')" data-page="flp" data-i18n="nav_flp">FLP Remakes</a>
+            <a onclick="navigateTo('flp')" data-page="flp" data-i18n="nav_flp">FLP Projects</a>
             <a onclick="navigateTo('mastering')" data-page="mastering" data-i18n="nav_mastering">Mastering</a>
             <a onclick="navigateTo('about')" data-page="about" data-i18n="nav_about">About</a>
             <a onclick="navigateTo('contact')" data-page="contact" data-i18n="nav_contact">Contact</a>
@@ -2294,7 +2294,7 @@ input[type="range"]::-moz-range-thumb {
     <a onclick="navigateTo('home'); toggleMobileMenu();" class="active" data-i18n="nav_home">Home</a>
     <a onclick="navigateTo('beats'); toggleMobileMenu();" data-i18n="nav_beats">Beats</a>
     <a onclick="navigateTo('templates'); toggleMobileMenu();" data-i18n="nav_templates">Templates</a>
-    <a onclick="navigateTo('flp'); toggleMobileMenu();" data-i18n="nav_flp">FLP Remakes</a>
+    <a onclick="navigateTo('flp'); toggleMobileMenu();" data-i18n="nav_flp">FLP Projects</a>
     <a onclick="navigateTo('mastering'); toggleMobileMenu();" data-i18n="nav_mastering">Mastering</a>
     <a onclick="navigateTo('about'); toggleMobileMenu();" data-i18n="nav_about">About</a>
     <a onclick="navigateTo('contact'); toggleMobileMenu();" data-i18n="nav_contact">Contact</a>
@@ -2490,19 +2490,26 @@ input[type="range"]::-moz-range-thumb {
     <div class="page" id="page-flp">
         <div class="container" style="padding-top:2rem;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
-                <div><h1 class="section-title" id="remake" style="text-align:left;" data-i18n="flp_title">FLP <span>Remakes</span></h1><p class="text-muted" data-i18n="flp_subtitle">Choose a remake to view its details and unlock the free download.</p></div>
+                <div><h1 class="section-title" id="remake" style="text-align:left;" data-i18n="flp_title">FLP <span>Projects</span></h1><p class="text-muted" data-i18n="flp_subtitle">Free remakes and original FL Studio projects.</p></div>
                 <button class="back-btn" onclick="navigateTo('home')"><i class="fas fa-arrow-left"></i> <span data-i18n="btn_back_home">Back to Home</span></button>
             </div>
-            <div class="flp-grid" id="flpGrid">
-                <div class="loading-state"><div class="loading-spinner"></div><span>Loading FLP remakes…</span></div>
-            </div>
+            <section class="flp-catalog-group" id="freeFlpSection">
+                <h2 class="section-title" data-i18n="flp_free_heading">Free FLP Remakes</h2>
+                <div class="flp-grid" id="flpGrid">
+                    <div class="loading-state"><div class="loading-spinner"></div><span>Loading FLP remakes…</span></div>
+                </div>
+            </section>
+            <section class="flp-catalog-group" id="paidFlpSection" style="display:none;">
+                <h2 class="section-title" data-i18n="flp_paid_heading">Original FLP Projects</h2>
+                <div class="flp-grid" id="paidFlpGrid"></div>
+            </section>
         </div>
     </div>
 
     <!-- ===== PAGE: FLP REMAKE DETAIL ===== -->
     <div class="page" id="page-flp-remake-detail">
         <div class="container flp-detail-container" style="padding-top:2rem;">
-            <button class="back-btn" onclick="navigateTo('flp')"><i class="fas fa-arrow-left"></i> Back to FLP Remakes</button>
+            <button class="back-btn" onclick="navigateTo('flp')"><i class="fas fa-arrow-left"></i> Back to FLP Projects</button>
             <div id="flpDetailContent"></div>
         </div>
     </div>
@@ -2812,7 +2819,7 @@ input[type="range"]::-moz-range-thumb {
                 <div class="admin-tabs">
                     <button class="active" data-tab="beats" onclick="switchAdminTab('beats')">Beats</button>
                     <button data-tab="templates" onclick="switchAdminTab('templates')">Templates</button>
-                    <button data-tab="flp" onclick="switchAdminTab('flp')">FLP Remakes</button>
+                    <button data-tab="flp" onclick="switchAdminTab('flp')">FLP Projects</button>
                     <button data-tab="email" onclick="switchAdminTab('email')">Send Email</button>
                     <button data-tab="messages" onclick="switchAdminTab('messages')">Messages</button>
                 </div>
@@ -2844,11 +2851,11 @@ input[type="range"]::-moz-range-thumb {
                 </div>
                 <div class="admin-tab-content" id="adminTabFlp">
                     <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
-                        <button class="btn btn-secondary btn-sm" onclick="openModal('flp')"><i class="fas fa-plus"></i> New FLP</button>
+                        <button class="btn btn-secondary btn-sm" onclick="openModal('flp')"><i class="fas fa-plus"></i> New FLP Project</button>
                     </div>
                     <div style="overflow-x:auto;">
                         <table class="admin-table">
-                            <thead><tr><th>Thumbnail</th><th>Title</th><th>Artist</th><th>Genre</th><th>Views</th><th>Downloads</th><th>Actions</th></tr></thead>
+                            <thead><tr><th>Thumbnail</th><th>Title</th><th>Type</th><th>Artist</th><th>Genre</th><th>Price</th><th>Views</th><th>Downloads</th><th>Actions</th></tr></thead>
                             <tbody id="adminFlpList"></tbody>
                         </table>
                     </div>
@@ -3130,6 +3137,9 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
         // bucket: 'public' (frid-files — artwork/previews/free FLPs) or 'private' (purchased files).
         async function uploadToStorage(file, folder, onProgress, bucket) {
             if (!file) return null;
+            if (bucket === 'private' && !R2_UPLOAD_ENDPOINT) {
+                throw new Error('Private file storage is not configured; refusing a public storage fallback.');
+            }
             if (R2_UPLOAD_ENDPOINT) {
                 // Large files (stems ZIP/RAR, WAV) go through multipart — reliable for 50-300 MB
                 const BIG = 25 * 1024 * 1024;
@@ -3150,6 +3160,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                         try { return await uploadToR2(file, folder, onProgress, bucket); }
                         catch (e) { lastErr = e; console.warn('Single-shot R2 fallback failed:', e); }
                     }
+                    if (bucket === 'private') throw lastErr || new Error('Private upload failed; refusing public storage fallback.');
                     // Last resort: Supabase (only works under its bucket size limit).
                     try { return await uploadToSupabaseStorage(file, folder); }
                     catch (e) {
@@ -3158,7 +3169,10 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                     }
                 } else {
                     try { return await uploadToR2(file, folder, onProgress, bucket); }
-                    catch (e) { console.warn('R2 upload failed, falling back to Supabase Storage:', e); }
+                    catch (e) {
+                        if (bucket === 'private') throw e;
+                        console.warn('R2 upload failed, falling back to Supabase Storage:', e);
+                    }
                 }
             }
             return uploadToSupabaseStorage(file, folder);
@@ -3496,7 +3510,9 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 if (!path) return; // external link or unknown URL — nothing to delete
                 const auth = await adminAuthHeader();
                 if (!auth.Authorization) return;
-                const bucket = /^beat\//i.test(path) ? 'private' : 'public';
+                const isPrivate = /^beat\//i.test(path) || /\/pub\/x\//i.test(fileUrl) ||
+                    /\/storage\/v1\/object\/(?:authenticated|sign)\//i.test(fileUrl) || /\/private\//i.test(fileUrl);
+                const bucket = isPrivate ? 'private' : 'public';
                 await fetch(R2_UPLOAD_ENDPOINT + '/delete-file?bucket=' + encodeURIComponent(bucket), {
                     method: 'POST',
                     headers: Object.assign({ 'Content-Type': 'application/json' }, auth),
@@ -3568,9 +3584,14 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
         // still loads instead of breaking.
         async function fetchTableWithFeatured(table, cols) {
             let res = await supabaseClient.from(table).select(cols);
+            if (table === 'flp' && res.error && /(isPaid|price)/i.test(String(res.error.message || ''))) {
+                console.warn('FLP paid-project columns are not available yet — retrying without them. Run supabase-admin-policy.sql before adding paid projects.');
+                res = await supabaseClient.from(table).select(cols.replace(/,isPaid,price/g, ''));
+            }
             if (res.error && /featured/i.test(String(res.error.message || ''))) {
                 console.warn(`Table "${table}" has no featured column yet — retrying without it. Run supabase-admin-policy.sql to enable pinning.`);
-                res = await supabaseClient.from(table).select(cols.replace(/,featured/g, ''));
+                const fallbackCols = cols.replace(/,featured/g, '').replace(/,isPaid,price/g, '');
+                res = await supabaseClient.from(table).select(fallbackCols);
             }
             return res;
         }
@@ -3585,7 +3606,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 const [beatsRes, templatesRes, flpRes] = await Promise.all([
                     fetchTableWithFeatured('beats', 'id,title,artist,artwork,genre,bpm,key,mood,description,preview,price,featured,files,createdAt,slug,artistTags,tags,download'),
                     fetchTableWithFeatured('templates', 'id,title,genre,bpm,price,artwork,description,download,featured,createdAt'),
-                    fetchTableWithFeatured('flp', 'id,title,artist,genre,thumbnail,description,youtubeUrl,download,featured')
+                    fetchTableWithFeatured('flp', 'id,title,artist,genre,thumbnail,description,youtubeUrl,download,featured,isPaid,price')
                 ]);
                 if (beatsRes.error) throw beatsRes.error;
                 if (templatesRes.error) throw templatesRes.error;
@@ -3723,7 +3744,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
         // ============================================================
         const translations = {
             en: {
-                nav_home: "Home", nav_beats: "Beats", nav_templates: "Templates", nav_flp: "FLP Remakes", nav_mastering: "Mastering", nav_about: "About", nav_contact: "Contact",
+                nav_home: "Home", nav_beats: "Beats", nav_templates: "Templates", nav_flp: "FLP Projects", nav_mastering: "Mastering", nav_about: "About", nav_contact: "Contact",
                 hero_subtitle: "Music Producer • Beatmaker • Mastering Engineer",
                 hero_statement: "\"Original production, remakes and sound crafted for artists who want their music to stand out.\"",
                 hero_btn_explore: "Explore Beats", hero_btn_work: "Work With Me",
@@ -3733,7 +3754,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 filters_title: "Filters", filters_clear: "Clear All", filters_search: "Search", filters_search_placeholder: "Search beats...",
                 filters_genre: "Genre", filters_tempo: "Tempo", filters_sort: "Sort By",
                 templates_title: "FL Studio <span>Templates</span>", templates_subtitle: "Premium FL Studio templates for producers — $9.99 each",
-                flp_title: "FLP <span>Remakes</span>", flp_subtitle: "Choose a remake to view its details and unlock the free download.",
+                flp_title: "FLP <span>Projects</span>", flp_subtitle: "Free remakes and original FL Studio projects.", flp_free_heading: "Free FLP Remakes", flp_paid_heading: "Original FLP Projects",
                 cart_title: "Your <span>Cart</span>",
                 checkout_title: "Checkout", btn_back_cart: "Back to Cart",
                 success_title: "Payment Successful! 🎉", success_line1: "Thank you for your purchase! Your order has been confirmed.",
@@ -3758,7 +3779,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 detail_after_purchase: "After purchase, you will receive a ZIP file containing: artwork, WAV, MP3, license text, trackouts, and readme."
             },
             es: {
-                nav_home: "Inicio", nav_beats: "Beats", nav_templates: "Plantillas", nav_flp: "Remakes FLP", nav_mastering: "Masterización", nav_about: "Sobre mí", nav_contact: "Contacto",
+                nav_home: "Inicio", nav_beats: "Beats", nav_templates: "Plantillas", nav_flp: "Proyectos FLP", nav_mastering: "Masterización", nav_about: "Sobre mí", nav_contact: "Contacto",
                 hero_subtitle: "Productor Musical • Beatmaker • Ingeniero de Mastering",
                 hero_statement: "\"Producción original, remakes y sonido creados para artistas que quieren que su música destaque.\"",
                 hero_btn_explore: "Explorar Beats", hero_btn_work: "Trabaja Conmigo",
@@ -3768,7 +3789,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 filters_title: "Filtros", filters_clear: "Borrar Todo", filters_search: "Buscar", filters_search_placeholder: "Buscar beats...",
                 filters_genre: "Género", filters_tempo: "Tempo", filters_sort: "Ordenar Por",
                 templates_title: "Plantillas <span>FL Studio</span>", templates_subtitle: "Plantillas premium de FL Studio para productores — $9.99 cada una",
-                flp_title: "Remakes <span>FLP</span>", flp_subtitle: "Elige un remake para ver los detalles y desbloquear la descarga gratuita.",
+                flp_title: "Proyectos <span>FLP</span>", flp_subtitle: "Remakes gratis y proyectos originales de FL Studio.", flp_free_heading: "Remakes FLP gratis", flp_paid_heading: "Proyectos FLP originales",
                 cart_title: "Tu <span>Carrito</span>",
                 checkout_title: "Pagar", btn_back_cart: "Volver al Carrito",
                 success_title: "¡Pago Exitoso! 🎉", success_line1: "¡Gracias por tu compra! Tu pedido ha sido confirmado.",
@@ -3793,7 +3814,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 detail_after_purchase: "Después de la compra recibirás un archivo ZIP con: portada, WAV, MP3, texto de licencia, stems y readme."
             },
             pt: {
-                nav_home: "Início", nav_beats: "Beats", nav_templates: "Templates", nav_flp: "Remakes FLP", nav_mastering: "Masterização", nav_about: "Sobre", nav_contact: "Contato",
+                nav_home: "Início", nav_beats: "Beats", nav_templates: "Templates", nav_flp: "Projetos FLP", nav_mastering: "Masterização", nav_about: "Sobre", nav_contact: "Contato",
                 hero_subtitle: "Produtor Musical • Beatmaker • Engenheiro de Masterização",
                 hero_statement: "\"Produção original, remakes e som feitos para artistas que querem que sua música se destaque.\"",
                 hero_btn_explore: "Explorar Beats", hero_btn_work: "Trabalhe Comigo",
@@ -3803,7 +3824,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 filters_title: "Filtros", filters_clear: "Limpar Tudo", filters_search: "Buscar", filters_search_placeholder: "Buscar beats...",
                 filters_genre: "Gênero", filters_tempo: "Andamento", filters_sort: "Ordenar Por",
                 templates_title: "Templates <span>FL Studio</span>", templates_subtitle: "Templates premium de FL Studio para produtores — $9,99 cada",
-                flp_title: "Remakes <span>FLP</span>", flp_subtitle: "Escolha um remake para ver os detalhes e liberar o download grátis.",
+                flp_title: "Projetos <span>FLP</span>", flp_subtitle: "Remakes grátis e projetos originais do FL Studio.", flp_free_heading: "Remakes FLP grátis", flp_paid_heading: "Projetos FLP originais",
                 cart_title: "Seu <span>Carrinho</span>",
                 checkout_title: "Finalizar Compra", btn_back_cart: "Voltar ao Carrinho",
                 success_title: "Pagamento Aprovado! 🎉", success_line1: "Obrigado pela sua compra! Seu pedido foi confirmado.",
@@ -3828,7 +3849,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 detail_after_purchase: "Após a compra você receberá um arquivo ZIP contendo: capa, WAV, MP3, texto da licença, stems e readme."
             },
             fr: {
-                nav_home: "Accueil", nav_beats: "Beats", nav_templates: "Modèles", nav_flp: "Remakes FLP", nav_mastering: "Masterisation", nav_about: "À propos", nav_contact: "Contact",
+                nav_home: "Accueil", nav_beats: "Beats", nav_templates: "Modèles", nav_flp: "Projets FLP", nav_mastering: "Masterisation", nav_about: "À propos", nav_contact: "Contact",
                 hero_subtitle: "Producteur de Musique • Beatmaker • Ingénieur de Mastering",
                 hero_statement: "« Production originale, remakes et son conçus pour les artistes qui veulent que leur musique se démarque. »",
                 hero_btn_explore: "Explorer les Beats", hero_btn_work: "Travailler Avec Moi",
@@ -3838,7 +3859,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 filters_title: "Filtres", filters_clear: "Tout Effacer", filters_search: "Rechercher", filters_search_placeholder: "Rechercher des beats...",
                 filters_genre: "Genre", filters_tempo: "Tempo", filters_sort: "Trier Par",
                 templates_title: "Modèles <span>FL Studio</span>", templates_subtitle: "Modèles FL Studio premium pour producteurs — 9,99 $ chacun",
-                flp_title: "Remakes <span>FLP</span>", flp_subtitle: "Choisissez un remake pour voir les détails et débloquer le téléchargement gratuit.",
+                flp_title: "Projets <span>FLP</span>", flp_subtitle: "Remakes gratuits et projets originaux FL Studio.", flp_free_heading: "Remakes FLP gratuits", flp_paid_heading: "Projets FLP originaux",
                 cart_title: "Votre <span>Panier</span>",
                 checkout_title: "Paiement", btn_back_cart: "Retour au Panier",
                 success_title: "Paiement Réussi ! 🎉", success_line1: "Merci pour votre achat ! Votre commande a été confirmée.",
@@ -3863,7 +3884,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 detail_after_purchase: "Après l'achat, vous recevrez un fichier ZIP contenant : pochette, WAV, MP3, texte de licence, stems et readme."
             },
             ht: {
-                nav_home: "Akèy", nav_beats: "Beats", nav_templates: "Modèl", nav_flp: "Remakes FLP", nav_mastering: "Mastering", nav_about: "Konsènan Mwen", nav_contact: "Kontak",
+                nav_home: "Akèy", nav_beats: "Beats", nav_templates: "Modèl", nav_flp: "Pwojè FLP", nav_mastering: "Mastering", nav_about: "Konsènan Mwen", nav_contact: "Kontak",
                 hero_subtitle: "Pwodiktè Mizik • Beatmaker • Enjenyè Mastering",
                 hero_statement: "« Pwodiksyon orijinal, remakes ak son ki fèt pou atis ki vle mizik yo demake. »",
                 hero_btn_explore: "Eksplore Beats", hero_btn_work: "Travay Avè M",
@@ -3873,7 +3894,7 @@ let subscribers = JSON.parse(localStorage.getItem('fridBeats_subscribers')) || [
                 filters_title: "Filt", filters_clear: "Efase Tout", filters_search: "Chèche", filters_search_placeholder: "Chèche beats...",
                 filters_genre: "Genre", filters_tempo: "Tempo", filters_sort: "Klase Pa",
                 templates_title: "Modèl <span>FL Studio</span>", templates_subtitle: "Modèl FL Studio premium pou pwodiktè — $9.99 chak",
-                flp_title: "Remakes <span>FLP</span>", flp_subtitle: "Chwazi yon remake pou wè detay li epi debloke telechajman gratis la.",
+                flp_title: "Pwojè <span>FLP</span>", flp_subtitle: "Remake gratis ak pwojè FL Studio orijinal.", flp_free_heading: "FLP Remake Gratis", flp_paid_heading: "Pwojè FLP Orijinal",
                 cart_title: "Panye <span>Ou</span>",
                 checkout_title: "Peman", btn_back_cart: "Tounen nan Panye",
                 success_title: "Peman Reyisi! 🎉", success_line1: "Mèsi pou acha ou! Kòmand ou konfime.",
@@ -4328,6 +4349,10 @@ document.addEventListener('keydown', function(e) {
             if (btn) { const orig = btn.innerHTML; btn.innerHTML = '<i class="fas fa-check"></i> Added!'; setTimeout(() => btn.innerHTML = orig, 1500); }
         }
 
+        function cartItemTypeLabel(type) {
+            return type === 'beat' ? 'Beat' : type === 'flp' ? 'FLP Project' : 'Template';
+        }
+
         function removeFromCart(index) { cart.splice(index, 1); saveCart(); renderCart(); updateCartCount(); }
         // NOTE: getCartTotal() is defined once, earlier in this file, WITH the
         // abandoned-cart promo code discount applied. Do not re-define it here.
@@ -4346,7 +4371,7 @@ document.addEventListener('keydown', function(e) {
             cart.forEach((item, index) => {
                 html += `<div class="cart-item">
                     <img loading="lazy" decoding="async" src="${item.artwork}" alt="${item.title}" onerror="this.style.display='none'">
-                    <div class="cart-item-info"><h4>${item.title}</h4><p>${item.type === 'beat' ? 'Beat' : 'Template'}</p><p style="color:var(--text-secondary);font-weight:500;">$${item.price}</p></div>
+                    <div class="cart-item-info"><h4>${item.title}</h4><p>${cartItemTypeLabel(item.type)}</p><p style="color:var(--text-secondary);font-weight:500;">$${item.price}</p></div>
                     <div class="cart-item-actions">
                         <button class="qty-btn" onclick="updateCartQuantity(${index}, -1)"><i class="fas fa-minus"></i></button>
                         <span class="qty">${item.quantity}</span>
@@ -4377,7 +4402,7 @@ document.addEventListener('keydown', function(e) {
             container.innerHTML = `
                 <div style="background:var(--bg-card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:var(--radius-xl);padding:1.5rem;margin-bottom:2rem;">
                     <h3 style="margin-bottom:1rem;font-weight:400;">Order Summary</h3>
-                    ${cart.map(item => `<div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);"><span>${item.title} ${item.type === 'beat' ? '(Beat)' : '(Template)'}</span><span>$${(item.price * item.quantity).toFixed(2)}</span></div>`).join('')}
+                    ${cart.map(item => `<div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);"><span>${item.title} (${cartItemTypeLabel(item.type)})</span><span>$${(item.price * item.quantity).toFixed(2)}</span></div>`).join('')}
                     <div style="display:flex;justify-content:space-between;padding-top:0.8rem;margin-top:0.4rem;border-top:1px solid var(--border);font-size:1.1rem;font-weight:500;">
                         <span>Total</span><span style="color:var(--text-secondary);">$${total.toFixed(2)}</span>
                     </div>
@@ -4487,7 +4512,7 @@ document.addEventListener('keydown', function(e) {
             const orderRecord = {
                 email: email,
                 items: cart.map(i => {
-                    const src = i.type === 'beat' ? beatsData.find(b => b.id === i.id) : templatesData.find(t => t.id === i.id);
+                    const src = i.type === 'beat' ? beatsData.find(b => b.id === i.id) : i.type === 'flp' ? flpData.find(f => f.id === i.id) : templatesData.find(t => t.id === i.id);
                     return { id: i.id, title: i.title, type: i.type, price: i.price, quantity: i.quantity, license: i.license || null,
                         files: src ? {
                             mp3: src.files ? privateFilePath(src.files.mp3) : null,
@@ -4521,7 +4546,7 @@ document.addEventListener('keydown', function(e) {
                     await generateLicensePDF(email, i.title, tier, i.price);
                     if (tier === 'exclusive') exclusiveBeatIds.push(i.id);
                 } else {
-                    const source = templatesData.find(t => t.id === i.id);
+                    const source = i.type === 'flp' ? flpData.find(f => f.id === i.id) : templatesData.find(t => t.id === i.id);
                     if (source && source.download) { await downloadPurchasedFile(details.id, email, source.download); }
                     else { missing.push(i.title); }
                 }
@@ -5026,6 +5051,7 @@ document.addEventListener('keydown', function(e) {
 
         function flpRemakeDisplayTitle(flp) {
             let title = String(flp.title || '').trim();
+            if (flp.isPaid) return title;
             if (/\bFLP\s+Remake\b/i.test(title)) return title;
             if (flp.artist && !title.toLowerCase().startsWith(String(flp.artist).trim().toLowerCase())) {
                 title = `${flp.artist} - ${title}`;
@@ -5387,13 +5413,21 @@ document.addEventListener('keydown', function(e) {
         }
 
         function renderFLP() {
-            const grid = document.getElementById('flpGrid');
-            if (!grid) return;
-            if (!flpData.length) {
-                grid.innerHTML = `<div class="loading-state"><div class="loading-spinner"></div><span>Loading FLP remakes…</span></div>`;
+            const freeGrid = document.getElementById('flpGrid');
+            const paidGrid = document.getElementById('paidFlpGrid');
+            const freeSection = document.getElementById('freeFlpSection');
+            const paidSection = document.getElementById('paidFlpSection');
+            if (!freeGrid || !paidGrid) return;
+            const freeItems = flpData.filter(flp => !flp.isPaid);
+            const paidItems = flpData.filter(flp => !!flp.isPaid);
+            freeSection.style.display = freeItems.length ? '' : 'none';
+            paidSection.style.display = paidItems.length ? '' : 'none';
+            if (!freeItems.length && !paidItems.length) {
+                freeSection.style.display = '';
+                freeGrid.innerHTML = `<div class="loading-state"><div class="loading-spinner"></div><span>Loading FLP projects…</span></div>`;
                 return;
             }
-            grid.innerHTML = flpData.map(flp => `
+            const renderCards = items => items.map(flp => `
                 <div class="flp-card" id="flp-card-${flp.id}" data-vstat="flp:${flp.id}" role="link" tabindex="0"
                      aria-label="View ${flpRemakeDisplayTitle(flp)} details"
                      onclick="if(event.target.closest('a'))return;showFlpRemakeDetail('${flp.id}')"
@@ -5413,20 +5447,23 @@ document.addEventListener('keydown', function(e) {
                                onclick="event.preventDefault();event.stopPropagation();showFlpRemakeDetail('${flp.id}')">
                             ${flpRemakeDisplayTitle(flp)}
                         </a></h3>
+                        <p class="flp-artist">${flp.isPaid ? 'Original FLP Project' : 'Free FLP Remake'}${flp.isPaid ? ` • $${Number(flp.price || 0).toFixed(2)}` : ''}</p>
                         <p class="flp-artist">${flp.artist} • ${flp.genre}</p>
                         <p style="display:flex;gap:0.75rem;align-items:center;color:var(--text-tertiary);font-size:0.7rem;margin-top:0.25rem;">
                             <span>👁 <span data-st-view="${flp.id}">${fmtStat(publicStats.view[flp.id])}</span> views</span>
-                            <span>🔓 <span data-st-dl="${flp.id}">${fmtStat(publicStats.download[flp.id])}</span> unlocked</span>
+                            ${flp.isPaid ? '' : `<span>🔓 <span data-st-dl="${flp.id}">${fmtStat(publicStats.download[flp.id])}</span> unlocked</span>`}
                         </p>
                         <p class="flp-desc card-desc" style="font-weight:300;">${localizedText(flp.description)}</p>
                         <button type="button" class="btn btn-gradient" style="width:100%;justify-content:center;white-space:nowrap;padding:0.45rem 0.35rem;gap:0.35rem;font-size:clamp(0.58rem,2.5vw,0.78rem);margin-top:0.6rem;font-weight:700;"
-                                aria-label="Download ${flpRemakeDisplayTitle(flp)} FLP"
+                                aria-label="${flp.isPaid ? 'View' : 'Download'} ${flpRemakeDisplayTitle(flp)} FLP"
                                 onclick="event.stopPropagation();showFlpRemakeDetail('${flp.id}')">
-                            <i class="fas fa-download" aria-hidden="true"></i> Download
+                            <i class="fas ${flp.isPaid ? 'fa-cart-plus' : 'fa-download'}" aria-hidden="true"></i> ${flp.isPaid ? 'View Project' : 'Download'}
                         </button>
                     </div>
                 </div>
             `).join('');
+            freeGrid.innerHTML = renderCards(freeItems);
+            paidGrid.innerHTML = renderCards(paidItems);
         }
 
         function showFlpRemakeDetail(flpId) {
@@ -5458,20 +5495,27 @@ document.addEventListener('keydown', function(e) {
                     <div class="flp-detail-info">
                         <h1>${flpRemakeDisplayTitle(flp)}</h1>
                         <p class="flp-detail-artist">${flp.artist} • ${flp.genre}</p>
-                        <p style="display:flex;gap:1rem;align-items:center;color:var(--text-tertiary);font-size:0.8rem;margin-top:0.35rem;">
+                        ${flp.isPaid ? `<p class="flp-detail-price" style="font-size:1.15rem;font-weight:700;color:var(--accent-primary);">$${Number(flp.price || 0).toFixed(2)} — Original FLP Project</p>` : `<p style="display:flex;gap:1rem;align-items:center;color:var(--text-tertiary);font-size:0.8rem;margin-top:0.35rem;">
                             <span>👁 <span data-st-view="${flp.id}">${fmtStat(publicStats.view[flp.id])}</span> views</span>
                             <span>🔓 <span data-st-dl="${flp.id}">${fmtStat(publicStats.download[flp.id])}</span> unlocked</span>
-                        </p>
+                        </p>`}
                         <p class="flp-detail-description">${localizedText(flp.description)}</p>
                         <div class="card-includes flp-detail-includes">
-                            <p><i class="fas fa-info-circle"></i> Includes: FLP file + sound kit used for the remake.</p>
+                            <p><i class="fas fa-info-circle"></i> ${flp.isPaid ? 'Includes: original FLP project and the sounds/presets listed in the product description. Redistribution rights for third-party sounds are not included.' : 'Includes: FLP file + sound kit used for the remake.'}</p>
                         </div>
                         ${flp.youtubeUrl ? `<a class="btn btn-secondary btn-sm flp-detail-youtube" href="${flp.youtubeUrl}" target="_blank" rel="noopener noreferrer"><i class="fas fa-play"></i> Watch the full tutorial remake</a>` : ''}
+                        ${flp.isPaid ? `<div class="flp-detail-download"><button class="btn btn-primary" id="paidFlpAddBtn" style="width:100%;"><i class="fas fa-cart-plus"></i> Add to Cart — $${Number(flp.price || 0).toFixed(2)}</button></div>` : ''}
                     </div>
                 </article>
             `;
             navigateTo('flp-remake-detail');
-            initFlpGate(flp.id);
+            if (flp.isPaid) {
+                document.getElementById('paidFlpAddBtn').addEventListener('click', () =>
+                    addToCart(flp.id, 'flp', Number(flp.price), flp.title, flp.thumbnail)
+                );
+            } else {
+                initFlpGate(flp.id);
+            }
             trackEvent('view', flp.id); // detail page view counts as a view
             loadPublicStats();
         }
@@ -5895,6 +5939,8 @@ document.addEventListener('keydown', function(e) {
                     <div class="form-group"><label>Title</label><input type="text" id="f_title" value="${item ? item.title : ''}" placeholder="FLP title"></div>
                     <div class="form-group"><label>Artist</label><input type="text" id="f_artist" value="${item ? item.artist : ''}"></div>
                     <div class="form-group"><label>Genre</label><input type="text" id="f_genre" value="${item ? item.genre : 'Reggaeton'}"></div>
+                    <div class="form-group"><label>Product type</label><select id="f_flp_paid" onchange="document.getElementById('f_flp_price_group').style.display=this.value==='true'?'':'none'"><option value="false" ${item && item.isPaid ? '' : 'selected'}>Free remake</option><option value="true" ${item && item.isPaid ? 'selected' : ''}>Paid original project</option></select></div>
+                    <div class="form-group" id="f_flp_price_group" style="${item && item.isPaid ? '' : 'display:none;'}"><label>Price (USD)</label><input type="number" id="f_flp_price" min="0.01" step="0.01" value="${item && item.isPaid ? Number(item.price || 0).toFixed(2) : '9.99'}"></div>
                     ${renderDescriptionFields(item)}
                     <div class="form-group">
                         <label>Thumbnail (Image)</label>
@@ -5913,13 +5959,13 @@ document.addEventListener('keydown', function(e) {
                     </div>
                     <div class="form-group"><label>YouTube URL</label><input type="text" id="f_youtube" value="${item ? item.youtubeUrl : 'https://youtube.com/watch?v=...'}"></div>
                     <div class="form-group">
-                        <label>ZIP File (FLP Files)</label>
+                        <label>ZIP File (FLP Files${item && item.isPaid ? ' — private download' : ''})</label>
                         <div class="file-input-wrapper">
                             <div class="file-row">
                                 <input type="file" id="f_zip" accept=".zip" />
                                 <span class="file-name">${item && item.download ? item.download.split('/').pop() : 'Choose file'}</span>
                             </div>
-                            <input type="text" id="f_zip_link" placeholder="Or paste an external link (Google Drive, Dropbox...)" style="width:100%;margin-top:0.4rem;padding:0.5rem 0.75rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text-primary);font-size:0.85rem;">
+                            <input type="text" id="f_zip_link" placeholder="Free remake: optional external link (paid projects must be uploaded privately)" style="width:100%;margin-top:0.4rem;padding:0.5rem 0.75rem;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text-primary);font-size:0.85rem;">
                             <div class="progress-bar"><div class="progress-fill" id="f_zip_progress"></div></div>
                             <div style="display:flex;gap:0.5rem;align-items:center;">
                                 <span class="file-status" id="f_zip_status">${item && item.download ? '✅ Loaded' : 'No file'}</span>
@@ -6171,6 +6217,9 @@ document.addEventListener('keydown', function(e) {
 
             const title = document.getElementById('f_title').value.trim();
             if (!title) { alert('Title is required'); return; }
+            const flpIsPaid = type === 'flp' && document.getElementById('f_flp_paid').value === 'true';
+            const flpPrice = flpIsPaid ? Number(document.getElementById('f_flp_price').value) : 0;
+            if (flpIsPaid && (!Number.isFinite(flpPrice) || flpPrice <= 0)) { alert('Enter a valid price greater than $0 for a paid FLP project.'); return; }
             if (type === 'beat' && title.length > 60) { alert('Beat title must be 60 characters or fewer.'); return; }
             const beatTags = type === 'beat' ? readBeatKeywordTags() : [];
             if (type === 'beat' && (beatTags.length < 5 || beatTags.length > 10)) {
@@ -6232,6 +6281,10 @@ document.addEventListener('keydown', function(e) {
                         if (statusEl) { statusEl.textContent = thumbnailData ? '✅ Uploaded!' : '⚠️ Upload failed'; statusEl.className = thumbnailData ? 'file-status done' : 'file-status'; }
                         if (progressEl) progressEl.style.width = '100%';
                     }
+                    if (type === 'flp' && flpIsPaid && document.getElementById('f_zip_link').value.trim()) {
+                        alert('Paid FLP projects must use a private ZIP upload. Remove the external link and upload the ZIP file.');
+                        return;
+                    }
                 if (type === 'beat') {
                     const uploadOne = async (fileInputId, folder, statusId, progressId, bucket) => {
                         const file = document.getElementById(fileInputId) ? document.getElementById(fileInputId).files[0] : null;
@@ -6275,8 +6328,7 @@ document.addEventListener('keydown', function(e) {
                     if (progressEl) progressEl.style.width = '50%';
                     if (supabaseClient || R2_UPLOAD_ENDPOINT) {
                         try {
-                            // Purchased ZIPs (templates) go to the private bucket; free FLP remakes stay public.
-                            zipUrl = await uploadToStorage(zip, type, p => { if (progressEl) progressEl.style.width = p + '%'; }, type === 'flp' ? 'public' : 'private');
+                            zipUrl = await uploadToStorage(zip, type, p => { if (progressEl) progressEl.style.width = p + '%'; }, type === 'flp' && !flpIsPaid ? 'public' : 'private');
                             if (statusEl) { statusEl.textContent = '✅ Uploaded!'; statusEl.className = 'file-status done'; }
                             if (progressEl) progressEl.style.width = '100%';
                                                 } catch (e) {
@@ -6292,6 +6344,20 @@ document.addEventListener('keydown', function(e) {
                 } catch (err) {
                     console.warn('File reading error:', err);
                     // Continue without file data
+                }
+
+                if (type === 'flp' && flpIsPaid) {
+                    const download = zipUrl || (id ? flpData.find(f => f.id === id)?.download : null);
+                    if ((zip && !zipUrl) || !download || !privateFilePath(download)) {
+                        alert('Paid FLP projects require a ZIP uploaded to private storage. Upload the ZIP using the file picker before saving; public or external links are not allowed.');
+                        return;
+                    }
+                } else if (type === 'flp' && id) {
+                    const oldDownload = flpData.find(f => f.id === id)?.download;
+                    if (!zipUrl && oldDownload && /\/pub\/x\//i.test(oldDownload)) {
+                        alert('This project currently uses private storage. Upload the ZIP again to public storage before changing it to a free remake.');
+                        return;
+                    }
                 }
 
                 let newItem = {};
@@ -6347,6 +6413,8 @@ document.addEventListener('keydown', function(e) {
                         thumbnail: thumbnailData || (id ? flpData.find(f => f.id === id)?.thumbnail || 'images/flp/flp.jpg' : 'images/flp/flp.jpg'),
                         youtubeUrl: document.getElementById('f_youtube').value || 'https://youtube.com/watch?v=...',
                         download: zipUrl || (id ? flpData.find(f => f.id === id)?.download || null : null),
+                        isPaid: flpIsPaid,
+                        price: flpIsPaid ? flpPrice : 0,
                         createdAt: id ? flpData.find(f => f.id === id)?.createdAt || new Date().toISOString() : new Date().toISOString(),
                         featured: id ? !!(flpData.find(f => f.id === id)?.featured) : false
                     };
@@ -6521,8 +6589,10 @@ document.addEventListener('keydown', function(e) {
                 <tr>
                     <td><img loading="lazy" decoding="async" src="${flp.thumbnail}" alt="${flp.title}" style="width:36px;height:36px;object-fit:cover;border-radius:6px;" onerror="this.style.display='none'"></td>
                     <td>${flp.title}</td>
+                    <td>${flp.isPaid ? 'Original' : 'Free remake'}</td>
                     <td>${flp.artist}</td>
                     <td>${flp.genre}</td>
+                    <td>${flp.isPaid ? '$' + Number(flp.price || 0).toFixed(2) : 'Free'}</td>
                     <td style="color:var(--text-secondary);">👁 ${viewStats[flp.id] || viewStats['flp:' + flp.id] || 0}</td>
                     <td style="color:var(--accent-primary);font-weight:600;">⬇ ${dlStats[flp.id] || 0}</td>
                     <td>
@@ -7564,7 +7634,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                             if (d && d.ok && Array.isArray(d.items) && d.items.length) {
                                 cart.length = 0;
                                 d.items.forEach(it => cart.push({
-                                    id: String(it.id || ''), type: it.type === 'template' ? 'template' : 'beat',
+                                    id: String(it.id || ''), type: ['template', 'flp'].includes(it.type) ? it.type : 'beat',
                                     price: Number(it.price) || 0, title: String(it.title || 'Item'),
                                     artwork: '', quantity: Math.max(1, parseInt(it.quantity, 10) || 1), license: it.license || null
                                 }));
