@@ -995,6 +995,24 @@ background-clip: text;
 
         #page-flp .container, #page-templates .container { max-width:1600px; }
         .flp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; }
+        #paidFlpGrid {
+            grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),280px));
+            justify-content:center;
+        }
+        .flp-category-tabs {
+            display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;
+            margin:1.5rem 0 1rem;
+        }
+        .flp-category-tab { min-width:210px; justify-content:center; }
+        .flp-category-tab .flp-tab-count {
+            display:inline-flex; align-items:center; justify-content:center;
+            min-width:1.4rem; height:1.4rem; margin-left:0.35rem; padding:0 0.35rem;
+            border-radius:999px; background:rgba(255,255,255,0.14); font-size:0.72rem;
+        }
+        @media (max-width:480px) {
+            .flp-category-tabs { gap:0.5rem; }
+            .flp-category-tab { min-width:0; flex:1; padding-inline:0.65rem; }
+        }
         .flp-card {
             background:var(--bg-card); backdrop-filter:blur(10px);
             -webkit-backdrop-filter:blur(10px);
@@ -2493,15 +2511,23 @@ input[type="range"]::-moz-range-thumb {
                 <div><h1 class="section-title" id="remake" style="text-align:left;" data-i18n="flp_title">FLP <span>Projects</span></h1><p class="text-muted" data-i18n="flp_subtitle">Free remakes and original FL Studio projects.</p></div>
                 <button class="back-btn" onclick="navigateTo('home')"><i class="fas fa-arrow-left"></i> <span data-i18n="btn_back_home">Back to Home</span></button>
             </div>
-            <section class="flp-catalog-group" id="freeFlpSection">
+            <div class="flp-category-tabs" role="tablist" aria-label="FLP project categories">
+                <button type="button" class="btn btn-primary btn-sm flp-category-tab" id="flpFreeTab" role="tab" aria-selected="true" aria-controls="freeFlpSection" onclick="setFlpCategory('free')">
+                    <span data-i18n="flp_free_heading">Free FLP Remakes</span><span class="flp-tab-count" id="freeFlpCount">0</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm flp-category-tab" id="flpPaidTab" role="tab" aria-selected="false" aria-controls="paidFlpSection" onclick="setFlpCategory('paid')">
+                    <span data-i18n="flp_paid_heading">Original FLP Projects</span><span class="flp-tab-count" id="paidFlpCount">0</span>
+                </button>
+            </div>
+            <section class="flp-catalog-group" id="paidFlpSection" role="tabpanel" aria-labelledby="flpPaidTab" style="display:none;">
+                <h2 class="section-title" data-i18n="flp_paid_heading">Original FLP Projects</h2>
+                <div class="flp-grid" id="paidFlpGrid"></div>
+            </section>
+            <section class="flp-catalog-group" id="freeFlpSection" role="tabpanel" aria-labelledby="flpFreeTab">
                 <h2 class="section-title" data-i18n="flp_free_heading">Free FLP Remakes</h2>
                 <div class="flp-grid" id="flpGrid">
                     <div class="loading-state"><div class="loading-spinner"></div><span>Loading FLP remakes…</span></div>
                 </div>
-            </section>
-            <section class="flp-catalog-group" id="paidFlpSection" style="display:none;">
-                <h2 class="section-title" data-i18n="flp_paid_heading">Original FLP Projects</h2>
-                <div class="flp-grid" id="paidFlpGrid"></div>
             </section>
         </div>
     </div>
@@ -5412,19 +5438,37 @@ document.addEventListener('keydown', function(e) {
             navigateTo('template-detail');
         }
 
+        let activeFlpCategory = 'free';
+        function setFlpCategory(category) {
+            if (category !== 'free' && category !== 'paid') return;
+            activeFlpCategory = category;
+            const freeSection = document.getElementById('freeFlpSection');
+            const paidSection = document.getElementById('paidFlpSection');
+            const freeTab = document.getElementById('flpFreeTab');
+            const paidTab = document.getElementById('flpPaidTab');
+            if (!freeSection || !paidSection || !freeTab || !paidTab) return;
+            freeSection.style.display = category === 'free' ? '' : 'none';
+            paidSection.style.display = category === 'paid' ? '' : 'none';
+            freeTab.setAttribute('aria-selected', String(category === 'free'));
+            paidTab.setAttribute('aria-selected', String(category === 'paid'));
+            freeTab.classList.toggle('btn-primary', category === 'free');
+            freeTab.classList.toggle('btn-secondary', category !== 'free');
+            paidTab.classList.toggle('btn-primary', category === 'paid');
+            paidTab.classList.toggle('btn-secondary', category !== 'paid');
+        }
+
         function renderFLP() {
             const freeGrid = document.getElementById('flpGrid');
             const paidGrid = document.getElementById('paidFlpGrid');
-            const freeSection = document.getElementById('freeFlpSection');
-            const paidSection = document.getElementById('paidFlpSection');
             if (!freeGrid || !paidGrid) return;
             const freeItems = flpData.filter(flp => !flp.isPaid);
             const paidItems = flpData.filter(flp => !!flp.isPaid);
-            freeSection.style.display = freeItems.length ? '' : 'none';
-            paidSection.style.display = paidItems.length ? '' : 'none';
+            document.getElementById('freeFlpCount').textContent = freeItems.length;
+            document.getElementById('paidFlpCount').textContent = paidItems.length;
             if (!freeItems.length && !paidItems.length) {
-                freeSection.style.display = '';
                 freeGrid.innerHTML = `<div class="loading-state"><div class="loading-spinner"></div><span>Loading FLP projects…</span></div>`;
+                paidGrid.innerHTML = `<div class="text-muted" style="text-align:center;padding:1.5rem;">No original FLP projects yet.</div>`;
+                setFlpCategory(activeFlpCategory);
                 return;
             }
             const renderCards = items => items.map(flp => `
@@ -5462,8 +5506,9 @@ document.addEventListener('keydown', function(e) {
                     </div>
                 </div>
             `).join('');
-            freeGrid.innerHTML = renderCards(freeItems);
-            paidGrid.innerHTML = renderCards(paidItems);
+            freeGrid.innerHTML = freeItems.length ? renderCards(freeItems) : `<div class="text-muted" style="text-align:center;padding:1.5rem;">No free FLP remakes yet.</div>`;
+            paidGrid.innerHTML = paidItems.length ? renderCards(paidItems) : `<div class="text-muted" style="text-align:center;padding:1.5rem;">No original FLP projects yet.</div>`;
+            setFlpCategory(activeFlpCategory);
         }
 
         function showFlpRemakeDetail(flpId) {
@@ -5473,6 +5518,7 @@ document.addEventListener('keydown', function(e) {
                 navigateTo('flp');
                 return;
             }
+            setFlpCategory(flp.isPaid ? 'paid' : 'free');
 
             const detailUrl = new URL(flpRemakePath(flp), window.location.origin);
             if (window.location.pathname + window.location.search !== detailUrl.pathname + detailUrl.search) {
@@ -5503,7 +5549,7 @@ document.addEventListener('keydown', function(e) {
                         <div class="card-includes flp-detail-includes">
                             <p><i class="fas fa-info-circle"></i> ${flp.isPaid ? 'Includes: original FLP project and the sounds/presets listed in the product description. Redistribution rights for third-party sounds are not included.' : 'Includes: FLP file + sound kit used for the remake.'}</p>
                         </div>
-                        ${flp.youtubeUrl ? `<a class="btn btn-secondary btn-sm flp-detail-youtube" href="${flp.youtubeUrl}" target="_blank" rel="noopener noreferrer"><i class="fas fa-play"></i> Watch the full tutorial remake</a>` : ''}
+                        ${flp.youtubeUrl ? `<a class="btn btn-secondary btn-sm flp-detail-youtube" href="${flp.youtubeUrl}" target="_blank" rel="noopener noreferrer"><i class="fas fa-play"></i> ${flp.isPaid ? 'Watch project video' : 'Watch the full tutorial remake'}</a>` : ''}
                         ${flp.isPaid ? `<div class="flp-detail-download"><button class="btn btn-primary" id="paidFlpAddBtn" style="width:100%;"><i class="fas fa-cart-plus"></i> Add to Cart — $${Number(flp.price || 0).toFixed(2)}</button></div>` : ''}
                     </div>
                 </article>
@@ -5957,7 +6003,7 @@ document.addEventListener('keydown', function(e) {
                             </div>
                         </div>
                     </div>
-                    <div class="form-group"><label>YouTube URL</label><input type="text" id="f_youtube" value="${item ? item.youtubeUrl : 'https://youtube.com/watch?v=...'}"></div>
+                    <div class="form-group"><label>YouTube URL</label><input type="text" id="f_youtube" value="${item ? item.youtubeUrl : ''}" placeholder="Optional — add a video link later"></div>
                     <div class="form-group">
                         <label>ZIP File (FLP Files${item && item.isPaid ? ' — private download' : ''})</label>
                         <div class="file-input-wrapper">
@@ -6411,7 +6457,7 @@ document.addEventListener('keydown', function(e) {
                         genre: document.getElementById('f_genre').value || 'Reggaeton',
                         description: readDescriptionFromForm(),
                         thumbnail: thumbnailData || (id ? flpData.find(f => f.id === id)?.thumbnail || 'images/flp/flp.jpg' : 'images/flp/flp.jpg'),
-                        youtubeUrl: document.getElementById('f_youtube').value || 'https://youtube.com/watch?v=...',
+                        youtubeUrl: document.getElementById('f_youtube').value.trim(),
                         download: zipUrl || (id ? flpData.find(f => f.id === id)?.download || null : null),
                         isPaid: flpIsPaid,
                         price: flpIsPaid ? flpPrice : 0,
