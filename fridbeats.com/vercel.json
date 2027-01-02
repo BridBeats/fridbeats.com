@@ -9,7 +9,6 @@
     { "source": "/flp/:path*", "destination": "https://frid-beats-r2-upload.fridbeats.workers.dev/seo/flp/:path*" },
     { "source": "/:path*", "destination": "/index.html" }
   ],
-  "cleanUrls": true,
   "headers": [
     {
       "source": "/(beat|templates|template|flp|flp-remake)/(.*)",
